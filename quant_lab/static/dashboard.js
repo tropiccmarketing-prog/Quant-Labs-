@@ -29,7 +29,7 @@
     find('ql-toggle').textContent=enabled?'Pause paper entries':'Enable paper entries';
     find('ql-toggle').disabled=busy || (!enabled&&!healthy);
     find('ql-toggle').setAttribute('aria-pressed',String(enabled));
-    const cards=[['Simulated equity',money(m.equity),'Started with '+money(m.initial_balance)],['Net P&L',money(m.net_pnl),'Realized '+money(m.realized_pnl)+' · unrealized '+money(m.unrealized_pnl)],['Available cash',money(m.cash),'Reserved risk '+money(m.reserved_risk)],['Win rate',pct(m.win_rate),m.settled_trades+' settled · '+m.open_trades+' open'],['Max drawdown',money(m.max_drawdown),'From sampled executable marks'],['Daily loss budget',money(m.daily_remaining),'Losses '+money(m.daily_loss)+' · limit $5']];
+    const cards=[['Simulated equity',money(m.equity),'Started with '+money(m.initial_balance)],['Net P&L',money(m.net_pnl),'Realized '+money(m.realized_pnl)+' · unrealized '+money(m.unrealized_pnl)],['Available cash',money(m.cash),'Reserved risk '+money(m.reserved_risk)],['Win rate',pct(m.win_rate),m.settled_trades+' settled · '+m.open_trades+' open'],['Max drawdown',money(m.max_drawdown),'From sampled executable marks'],['Combined daily loss budget',money(m.daily_remaining),'Losses '+money(m.daily_loss)+' · limit $5']];
     find('ql-metrics').innerHTML=cards.map(([title,value,note])=>`<div class="ql-card"><span>${escape(title)}</span><strong>${escape(value)}</strong><small>${escape(note)}</small></div>`).join('');
     find('ql-markets').innerHTML=['BTC','ETH'].map(asset=>{
       const a=data.assets[asset]||{},remaining=a.close_time?Math.max(0,Math.floor((Date.parse(a.close_time)-Date.now())/1000)):null;
@@ -44,6 +44,19 @@
     find('ql-events').innerHTML=data.events.map(e=>`<li>${escape(date(e.at))} · ${escape(e.message)}</li>`).join('')||'<li>No service events yet.</li>';
     find('ql-mark-note').textContent=m.missing_marks.length?'Equity and P&L are unavailable while positions lack fresh executable marks.':m.drawdown_note;
     find('ql-backtests').innerHTML=table(['Run','Model','Trades','Realized P&L','Dataset'],data.backtests.map(r=>{const b=JSON.parse(r.report);return [date(r.at),b.model,b.metrics.settled_trades,money(b.metrics.realized_pnl),b.dataset_sha256.slice(0,12)];}),'No replay runs yet. Collect observations before evaluating historical execution.');
+    const lab=data.research||{},strategies=lab.strategies||[];
+    const researchOn=Boolean(lab.enabled);
+    find('research-toggle').textContent=researchOn?'Pause research entries':'Enable research entries';
+    find('research-toggle').disabled=!researchOn&&!healthy;
+    find('research-toggle').dataset.enabled=String(researchOn);
+    find('research-error').textContent=lab.status?.reason||(!healthy?'Live research is waiting for healthy market data.':'');
+    find('research-metrics').textContent=`Research cash ${money(lab.cash)} · Equity ${money(lab.equity)} · Total net ${money(lab.net_pnl)} · Realized net ${money(lab.realized_pnl)} · Open positions ${lab.open_trades??0} · Sampled drawdown ${money(lab.max_drawdown)}`;
+    find('research-strategies').innerHTML=table(['Strategy','Settled','Win rate','Net after fees','Fees','Net / trade','Realized DD','Evidence'],strategies.map(s=>[s.name,s.settled,pct(s.win_rate),money(s.net_pnl),money(s.fees),money(s.net_per_trade),money(s.realized_drawdown),s.blocker||s.evidence]),'Research supervisor is starting.');
+    find('research-history').innerHTML=table(['Opened','Strategy','Asset','Side','Qty','Price','Fees','Net P&L','State'],(lab.history||[]).map(t=>[date(t.opened),t.strategy,t.asset,t.side.toUpperCase(),t.quantity,money(Number(t.fill.average_price)),money(Number(t.fill.fees)),money(t.pnl),t.state]),'No research trades yet.');
+    find('research-history-note').textContent=`Latest ${lab.history?.length??0} of ${lab.total_trades??0} research trades. ${lab.missing_marks?.length?'Equity is unavailable until all positions have fresh marks.':''}`;
+    find('research-note').textContent=lab.supervisor_note||'No live evidence collected.';
+    find('research-patterns').innerHTML=table(['Strategy','Asset','Volatility','Spread','Samples','Average net'],(lab.patterns||[]).map(p=>[p.strategy,p.asset,p.volatility,p.spread,p.n,money(p.average_net)]),'No settled observations yet. Associations will not be presented as proven predictors.');
+    find('research-decisions').innerHTML=table(['Time','Strategy','Asset','State','Reason'],(lab.recent_decisions||[]).map(d=>[date(d.at),d.strategy,d.asset,d.state,d.reason]),'No research decisions have been recorded.');
     const points=data.equity_curve;
     if(points.length>1){
       const low=Math.min(...points.map(p=>p.equity),100),high=Math.max(...points.map(p=>p.equity),100),span=Math.max(1,high-low);
@@ -55,7 +68,7 @@
   async function refresh(){
     if(!active)return;
     try {render(await call('/snapshot'));}
-    catch(error){find('ql-error').textContent=error.message;find('ql-status').textContent='Quant Lab unavailable';find('ql-toggle').disabled=true;}
+    catch(error){find('ql-error').textContent=error.message;find('ql-status').textContent='Quant Lab unavailable';find('ql-toggle').disabled=true;find('research-toggle').disabled=true;}
     finally {clearTimeout(timer);if(active)timer=setTimeout(refresh,4000);}
   }
   find('ql-toggle').addEventListener('click',async()=>{
@@ -64,6 +77,12 @@
     try{await call('/control',{enabled:!enabled});}
     catch(error){failure=error.message;}
     finally{busy=false;await refresh();if(failure)find('ql-error').textContent=failure;}
+  });
+  find('research-toggle').addEventListener('click',async()=>{
+    const button=find('research-toggle');button.disabled=true;
+    try{await call('/research/control',{enabled:button.dataset.enabled!=='true'});await refresh();}
+    catch(error){find('research-error').textContent=error.message;}
+    finally{if(lastData)button.disabled=!lastData.readiness.ready&&button.dataset.enabled!=='true';}
   });
   find('ql-refresh').addEventListener('click',refresh);
   find('ql-history-more').addEventListener('click',async()=>{

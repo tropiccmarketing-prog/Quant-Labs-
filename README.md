@@ -62,7 +62,9 @@ this repository at `/workspace/Quant-Lab`, branch `main`. Do not attach sourcing
 repositories or sourcing credentials. Select the environment in a new task.
 
 Allow outbound HTTPS to `external-api.kalshi.com`. Allow `docs.kalshi.com` and
-`assets.kalshi.com` for official documentation. Optional AI comparisons also need
+`assets.kalshi.com` for official documentation. Research spot candles require
+`api.exchange.coinbase.com`; reference documentation is at `docs.cdp.coinbase.com`.
+Optional AI comparisons also need
 `api.openai.com`. Keep standard proxy settings and TLS verification enabled.
 No trading credentials or Google Sheets credentials are needed.
 
@@ -129,15 +131,51 @@ for the configured number of settled captured observations. Report Brier score,
 log loss, calibration bins, and accuracy alongside simulated economics.
 
 Inputs currently use market midpoint, spread, book imbalance and time remaining.
-An exact CF Benchmarks feed, independent spot-price features, boosted models and
-formal holdout calibration are later research work. No result implies the market
+The research supervisor additionally records Coinbase spot candles, explicitly
+marked as a proxy, not the settlement index. An exact CF Benchmarks feed, boosted
+models and formal holdout calibration are later research work. No result implies the market
 can be beaten. Win rate alone does not establish profitability.
 
-The three user-supplied transcripts are analyzed in
-[Strategy research](docs/strategy-research.md). Liquidity-sweep, final-minute and
-opening-range ideas are documented hypotheses, not active strategies. Claims of
-20x returns, win streaks and absolute certainty are unverified; averaging down
-and size escalation do not override the risk limits.
+## Video strategies and research supervisor
+
+[Strategy research](docs/strategy-research.md) specifies the fixed experimental
+rules derived from the three supplied transcripts. **Enable research entries**
+controls a separate $100 simulated portfolio shared by these candidates:
+
+- Liquidity sweep plus three-candle gap reversal on completed one-minute candles.
+- New York opening-range breakout/retest, adapted from the gold demonstration.
+- A market-favourite control for comparison.
+- The benchmark-aware final-minute candidate stays blocked until the correct
+  timestamped CF Benchmarks feed and an explicit probability model are available.
+
+The transcripts leave parameters unspecified; these are testable adaptations,
+not reproductions of the developers' claimed results. The deterministic Python
+supervisor groups outcomes by asset, prior volatility and spread. It tracks win
+rate with uncertainty, estimated fees, net results, drawdown, skipped decisions,
+positions and history. It neither tunes rules nor promotes a winner automatically.
+No language-model calls are made by this supervisor. Optional AI forecasts above
+are a different, disabled-by-default feature.
+
+The primary cash/history stay unchanged. Primary and research accounts **jointly**
+obey the $4 exposure and $5 daily loss ceilings; every trade obeys the $2 ceiling.
+Research uses one contract, later executable depth, verified fee metadata and a
+reserve, holding to official settlement. Initial cash is $100 **per portfolio**,
+not a combined $100. Cash is not real money. Research entries also start paused.
+Paper entry decisions for these unvalidated rules intentionally have no invented
+probability or expected value; prospective net results are the experiment.
+
+Rules and source are fingerprinted. A research implementation change pauses new
+research entries without resetting money/positions. Leaderboards use the current
+fingerprint; the cash and history include earlier versions. Shared risk limits can
+cause candidates to skip opportunities and bias direct comparisons. Show skips;
+do not interpret the leaderboard as a matched, unconstrained experiment. Require
+a new chronological holdout before concluding any observed edge is repeatable.
+The original primary model and captured-depth replay remain available.
+
+No video strategy has live results in this environment yet: outbound market-data
+access is blocked. Synthetic tests validate behavior, not strategy profitability.
+Claims of 20x returns and win streaks remain unverified. Averaging down and size
+escalation are disabled.
 
 For optional paid AI comparisons, set `QUANT_LAB_AI_API_KEY` (an OpenAI API key)
 and `QUANT_LAB_AI_MODELS` (up to two comma-separated supported Responses API model

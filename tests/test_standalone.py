@@ -134,3 +134,19 @@ class StandaloneTests(unittest.TestCase):
             if body is None:continue
             self.assertEqual(self.request('/api/control',body)[0],400)
         self.assertEqual(self.store.get('enabled'),before)
+
+    def test_research_controls_require_login_health_and_are_independent(self):
+        self.start()
+        self.assertEqual(self.request('/api/research/control',{'enabled':True})[0],401)
+        self.request('/auth/login',{'password':self.password})
+        self.assertEqual(self.request('/api/research/control',{'enabled':True})[0],409)
+        self.healthy()
+        self.store.set('enabled',False)
+        self.assertEqual(self.request('/api/research/control',{'enabled':True})[0],200)
+        self.assertTrue(self.store.get('research_enabled'))
+        self.assertFalse(self.store.get('enabled'))
+        data=self.request('/api/snapshot')[1]['research']
+        self.assertEqual(data['cash'],100)
+        self.assertEqual(len(data['strategies']),4)
+        self.assertEqual(self.request('/api/research/control',{'enabled':False})[0],200)
+        self.assertFalse(self.store.get('research_enabled'))

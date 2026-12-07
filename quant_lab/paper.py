@@ -61,10 +61,16 @@ def enter(store, asset, market, quote, probability, multiplier, now, exchange_ch
         if any(t['asset']==asset for t in open_trades):
             return 'Skipped: asset has unsettled exposure'
         exposure = sum(units(json.loads(t['fill'])['risk']) for t in open_trades)
+        research_exists=db.execute("SELECT 1 FROM sqlite_master WHERE name='ql_research_trades'").fetchone()
+        if research_exists:
+            research_open=db.execute("SELECT fill FROM ql_research_trades WHERE state='open'").fetchall()
+            exposure+=sum(units(json.loads(t['fill'])['risk']) for t in research_open)
         if exposure+risk > units(config.max_exposure):
             return 'Skipped: aggregate exposure limit'
         losses = db.execute('SELECT COALESCE(-SUM(pnl),0) FROM ql_trades WHERE closed>=? AND pnl<0',
                             (day_start(now,config.timezone),)).fetchone()[0]
+        if research_exists:
+            losses+=db.execute('SELECT COALESCE(-SUM(pnl),0) FROM ql_research_trades WHERE closed>=? AND pnl<0',(day_start(now,config.timezone),)).fetchone()[0]
         if losses+exposure+risk > units(config.max_daily_loss):
             return 'Skipped: daily loss budget reserved or exhausted'
         cash = db.execute('SELECT SUM(delta) FROM ql_ledger').fetchone()[0]

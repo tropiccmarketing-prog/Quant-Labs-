@@ -9,7 +9,7 @@ from .paper import enter
 
 
 class Worker:
-    def __init__(self, store, stop, client=None):
+    def __init__(self, store, stop, client=None, research=True):
         self.store,self.stop,self.client=store,stop,client or Kalshi()
         self.active={}
         self.discovery_at=0
@@ -17,6 +17,9 @@ class Worker:
         self.cleanup_at=0
         self.equity_at=0
         self.assets={}
+        from .research import Supervisor
+        self.research=Supervisor(store) if research else None
+        self.research_fees={}
 
     def quote(self, ticker):
         requested=time.time()
@@ -66,6 +69,21 @@ class Worker:
                 self.assets[asset]={'state':'unavailable','reason':safe_error(error),'checked_at':now}
         self.discovery_at=now
 
+    def research_multiplier(self,series,market,now):
+        key=market['ticker'];cached=self.research_fees.get(key)
+        if cached and now-cached['at']<30 and now<cached['until']:return cached['multiplier']
+        try:
+            sc=self.client.get('/series/fee_changes',series_ticker=series['ticker'])['series_fee_change_arr']
+            ec=self.client.pages('/events/fee_changes','event_fee_changes',event_ticker=market['event_ticker'],limit=100)
+            if any(c['series_ticker']!=series['ticker'] for c in sc) or any(c['event_ticker']!=market['event_ticker'] for c in ec):raise ValueError('Fee scope mismatch')
+            m=fee_multiplier(series,sc,ec,now)
+            future=[timestamp(c['scheduled_ts']) for c in sc+ec if timestamp(c['scheduled_ts'])>now]
+            self.research_fees={k:v for k,v in self.research_fees.items() if v['until']>now}
+            self.research_fees[key]={'at':now,'until':min(future) if future else timestamp(market['close_time']),'multiplier':m}
+            return m
+        except Exception:
+            return None
+
     def tick(self):
         now=time.time()
         # A failed reconciliation stops entries; existing records are never discarded.
@@ -83,6 +101,13 @@ class Worker:
                 q=self.quote(market['ticker'])
                 self.assets[asset].update(state='collecting',quote_at=q['received'],
                                            yes_bid=q['yes'][0][0],yes_ask=str(1-float(q['no'][0][0])))
+                if self.research and 0<=time.time()-self.exchange_at<=15:
+                    try:
+                        research_multiplier=self.research_multiplier(series,market,time.time())
+                        valid_until=self.research_fees.get(market['ticker'],{}).get('until',0)
+                        self.research.observe(asset,market,q,research_multiplier,time.time(),valid_until,self.exchange_at)
+                    except Exception as error:
+                        self.store.set('research_service',{'state':'unavailable','reason':safe_error(error),'checked_at':time.time()})
                 remaining=closed-time.time()
                 if not self.store.config.entry_cutoff_seconds<=remaining<=self.store.config.entry_minutes_remaining*60:
                     continue
@@ -155,6 +180,7 @@ class Worker:
                 from .db import units
                 with self.store.tx() as db:
                     db.execute('INSERT INTO ql_equity(at,equity) VALUES(?,?)',(now,units(str(round(data['metrics']['equity'],6)))))
+            if self.research:self.research.mark(now)
             self.equity_at=now
         if now-self.cleanup_at>=3600:
             self.store.cleanup(now)

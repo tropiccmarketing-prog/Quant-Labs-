@@ -224,7 +224,7 @@ class PaperTests(unittest.TestCase):
                 if path=='/events/fee_changes':return []
                 return [contract(self.now,'BTC' if 'BTC' in params['series_ticker'] else 'ETH')]
         self.store.set('enabled',False)
-        Worker(self.store,threading.Event(),Client()).tick()
+        Worker(self.store,threading.Event(),Client(),research=False).tick()
         self.assertEqual(len(self.store.rows('SELECT * FROM ql_predictions')),8)
         self.assertEqual(self.store.rows('SELECT * FROM ql_trades'),[])
         self.assertEqual(self.store.get('service')['state'],'running')

@@ -98,6 +98,8 @@ def create_server(store, host='127.0.0.1', port=8766, password=None, origin=None
                 if path == '/api/snapshot':
                     result = snapshot(store, time.time())
                     result['readiness'] = readiness(store, time.time())
+                    from .research import report
+                    result['research'] = report(store,time.time())
                     return self.respond(200, result)
                 if path == '/api/history':
                     offset = int(parse_qs(urlsplit(self.path).query).get('offset', ['0'])[0])
@@ -138,7 +140,7 @@ def create_server(store, host='127.0.0.1', port=8766, password=None, origin=None
                 if self.path == '/auth/logout':
                     auth.logout(self.headers.get('Cookie'))
                     return self.respond(200, {'authenticated': False}, auth.cookie(clear=True))
-                if self.path != '/api/control':
+                if self.path not in ('/api/control','/api/research/control'):
                     return self.respond(404, {'error': 'Unknown route'})
                 if set(body) != {'enabled'} or type(body['enabled']) is not bool:
                     raise ValueError('Expected enabled boolean')
@@ -146,6 +148,12 @@ def create_server(store, host='127.0.0.1', port=8766, password=None, origin=None
                     status = readiness(store, time.time())
                     if not status['ready']:
                         return self.respond(409, {'error': 'Cannot enable entries: '+'; '.join(status['blockers'])})
+                if self.path=='/api/research/control':
+                    from .research import init
+                    init(store)
+                    store.set('research_enabled',body['enabled'])
+                    store.event('research','Research entries enabled' if body['enabled'] else 'Research entries paused')
+                    return self.respond(200,{'enabled':body['enabled'],'mode':'paper'})
                 store.set('enabled', body['enabled'])
                 store.event('control', 'Paper entries enabled' if body['enabled'] else 'Paper entries paused')
                 return self.respond(200, {'enabled': body['enabled'], 'mode': 'paper'})

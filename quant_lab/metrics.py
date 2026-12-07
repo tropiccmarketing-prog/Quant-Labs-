@@ -45,6 +45,11 @@ def snapshot(store, now):
     realized = sum(t['pnl'] for t in settled)
     reserved = sum(units(json.loads(t['fill'])['risk']) for t in opened)
     daily = sum(-t['pnl'] for t in settled if t['closed']>=day_start(now,config.timezone) and t['pnl']<0)
+    research_reserved=0
+    if store.rows("SELECT 1 FROM sqlite_master WHERE name='ql_research_trades'"):
+        research_open=store.rows("SELECT fill FROM ql_research_trades WHERE state='open'")
+        research_reserved=sum(units(json.loads(t['fill'])['risk']) for t in research_open)
+        daily+=store.rows('SELECT COALESCE(-SUM(pnl),0) AS loss FROM ql_research_trades WHERE closed>=? AND pnl<0',(day_start(now,config.timezone),))[0]['loss']
     curve = store.rows('SELECT at,equity FROM ql_equity ORDER BY id')
     peak, drawdown = units(config.bankroll), 0
     for point in curve:
@@ -67,7 +72,8 @@ def snapshot(store, now):
             'service':store.get('service',{}),'assets':store.get('assets',{}),
             'metrics':{'initial_balance':float(config.bankroll),'cash':cash/1e6,
                        'reserved_risk':reserved/1e6,'daily_loss':daily/1e6,
-                       'daily_remaining':max(0,units(config.max_daily_loss)-daily-reserved)/1e6,
+                       'combined_reserved_risk':(reserved+research_reserved)/1e6,
+                       'daily_remaining':max(0,units(config.max_daily_loss)-daily-reserved-research_reserved)/1e6,
                        'equity':None if equity is None else equity/1e6,
                        'net_pnl':None if equity is None else equity/1e6-float(config.bankroll),
                        'realized_pnl':realized/1e6,
