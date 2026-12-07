@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: quant-lab-paper
+    runtime: docker
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    numInstances: 1
+    healthCheckPath: /health
+    disk:
+      name: quant-lab-data
+      mountPath: /quant-data
+      sizeGB: 1
+    envVars:
+      - key: QUANT_LAB_HOST
+        value: 0.0.0.0
+      - key: QUANT_LAB_DATA_DIR
+        value: /quant-data
+      - key: QUANT_LAB_PASSWORD
+        sync: false

@@ -1,0 +1,9 @@
+[project]
+name = "quant-lab-paper"
+version = "0.2.0"
+description = "Independent Kalshi market research and paper accounting"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.package-data]
+quant_lab = ["static/*"]

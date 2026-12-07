@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07131e"><title>Quant Lab · Paper Research</title><link rel="stylesheet" href="/styles.css"><script src="/dashboard.js" defer></script></head>
+<body>
+<header class="topbar"><a class="brand" href="/"><span class="brand-icon" aria-hidden="true">₿◇</span><span>QUANT LAB<small>INDEPENDENT TRADING RESEARCH</small></span></a><div class="header-links"><span class="paper-chip">PAPER ONLY</span><button id="ql-logout" class="secondary">Sign out</button></div></header>
+<main id="quant-lab-view">
+  <div class="ql-heading"><div><span class="eyebrow">BTC + ETH / FIFTEEN-MINUTE MARKETS</span><h1>Research before risk.</h1><p class="lede">Compare probabilities. Measure the evidence. Trade with simulated capital.</p><p id="ql-status" role="status">Connecting to your research service…</p></div><div class="ql-actions"><button id="ql-toggle" disabled aria-pressed="false">Enable paper entries</button><button id="ql-refresh" class="secondary">Refresh</button></div></div>
+  <div id="ql-error" role="alert"></div><p id="ql-ready-note" class="fine-print"></p>
+  <div id="ql-metrics" class="ql-metrics"></div><p id="ql-mark-note" class="fine-print"></p>
+  <div id="ql-markets" class="ql-markets"></div>
+  <section class="ql-panel"><div class="panel-heading"><h2>Simulated equity</h2><span class="eyebrow">STARTING BANKROLL $100</span></div><div id="ql-curve"></div></section>
+  <section class="ql-panel"><h2>Predictions &amp; decisions</h2><div id="ql-predictions"></div></section>
+  <section class="ql-panel"><h2>Model comparison</h2><p class="fine-print">Lower Brier score and log loss are better. Accuracy alone does not establish trading value.</p><div id="ql-models"></div><p id="ql-ai-note" class="fine-print"></p></section>
+  <section class="ql-panel"><h2>Paper trading history</h2><div id="ql-history"></div><div class="history-footer"><p id="ql-history-note" class="fine-print"></p><button id="ql-history-more" class="secondary" hidden>Show older trades</button></div></section>
+  <section class="ql-panel"><h2>Replay results</h2><div id="ql-backtests"></div></section>
+  <section class="ql-panel"><h2>Service events</h2><ul id="ql-events"></ul></section>
+  <footer><strong>$2 risk / trade · $4 total exposure · $5 daily loss budget</strong><p>Experimental research. No profitability established. All balances, orders, and results are simulated. This app cannot send real-money orders or transfer funds.</p></footer>
+</main>
+</body></html>

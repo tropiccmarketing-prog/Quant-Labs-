@@ -1,0 +1,19 @@
+mode = "paper"
+bankroll = "100.00"
+max_trade_risk = "2.00"
+max_daily_loss = "5.00"
+max_exposure = "4.00"
+timezone = "America/Chicago"
+poll_seconds = 2.0
+max_quote_age_seconds = 3.0
+entry_minutes_remaining = 10.0
+entry_cutoff_seconds = 60
+latency_seconds = 1.0
+slippage_reserve_per_contract = "0.01"
+minimum_edge = "0.03"
+minimum_training_markets = 100
+strategy = "logistic-v1"
+quote_retention_days = 3
+# No Kalshi API keys or exchange account are used. Optional AI is disabled.
+# Set QUANT_LAB_AI_MODELS to two comma-separated OpenAI model IDs to compare.
+# AI results are research only and never control the primary paper account.

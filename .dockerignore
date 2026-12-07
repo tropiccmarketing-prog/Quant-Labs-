@@ -1,0 +1,11 @@
+.git
+.venv
+.env
+.env.*
+!.env.example
+data
+work
+tests
+__pycache__
+*.pyc
+*.sqlite3*
