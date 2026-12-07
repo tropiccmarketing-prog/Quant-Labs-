@@ -11,6 +11,17 @@ profitable. AI comparisons are optional and disabled by default.
 
 ## Run locally
 
+If you received a private Mac export containing `data/quant-lab/quant_lab.sqlite3`,
+extract the entire ZIP and open **Start Quant Lab.command**. It requires Python
+3.11+, backs up the saved database, pauses both entry switches, disables optional
+paid AI, starts on loopback port 3000 and opens your local browser. Keep Terminal
+open; Control+C stops it and pauses entries. If macOS blocks opening the script,
+use Terminal in the extracted folder: `bash "Start Quant Lab.command"`.
+Do not run the export and Cloud copy with automated entries enabled at once;
+they are independent copies with separate histories after export. The launcher
+refuses to replace a missing ledger or reuse a busy port. Local market access
+still depends on your network and the public APIs.
+
 Requires Python 3.11+ (Docker and CI use Python 3.12). No Python packages or frontend
 build are needed.
 
